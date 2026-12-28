@@ -25,7 +25,7 @@
       --shadow: 0 6px 20px rgba(26, 35, 50, 0.08);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       background-color: #FFFFFF !important;
@@ -630,8 +630,8 @@
     ];
 
     const DEFAULT_STATE = {
-      logo: './logo.png',
-      cover: './cover.jpg',
+      logo: './WhatsApp%20Image%202026-12-28%20at%2011.39.49%20PM%20(1).jpeg',
+      cover: './WhatsApp%20Image%202026-12-28%20at%2011.39.49%20PM.jpeg',
       waPhone: '01220327868',
       ig: 'https://instagram.com/sarh.perfumes',
       fb: 'https://facebook.com',
@@ -961,14 +961,14 @@
       pendingLogo = '';
       saveState();
       renderBrandAndSocial();
-      document.getElementById('brandStatus').textContent = 'تمت إعادة اللوجو إلى ./logo.png.';
+      document.getElementById('brandStatus').textContent = 'تمت إعادة اللوجو إلى الافتراضي.';
     };
     document.getElementById('clearCoverBtn').onclick = () => {
       state.cover = DEFAULT_STATE.cover;
       pendingCover = '';
       saveState();
       renderBrandAndSocial();
-      document.getElementById('brandStatus').textContent = 'تمت إعادة الغلاف إلى ./cover.jpg.';
+      document.getElementById('brandStatus').textContent = 'تمت إعادة الغلاف إلى الافتراضي.';
     };
 
     function renderAdminProducts() {
