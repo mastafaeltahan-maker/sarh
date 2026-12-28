@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>صَرْح | SARH</title>
+  <style>
+    :root{--n:#071527;--g:#D4AF37;--i:#F8F4EC;--w:#fff;--b:#E6DCC8;--gr:#0B4D26}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Tahoma,sans-serif}
+    body{background:var(--i);color:var(--n);padding-bottom:76px}
+    header,footer{background:var(--n);color:#fff;text-align:center;padding:12px}
+    .logo{color:var(--g);font-weight:800;font-size:18px;line-height:1.1}
+    .logo small{display:block;color:#fff;font-size:10px;letter-spacing:2px}
+    .wrap{max-width:460px;margin:auto;padding:12px}
+    .box{background:var(--w);border:1px solid var(--b);border-radius:12px;overflow:hidden;margin-bottom:10px}
+    .box img{width:100%;display:block}
+    .btn{width:100%;border:0;border-radius:10px;padding:11px;font-weight:800;cursor:pointer}
+    .gold{background:var(--g);color:var(--n);margin-bottom:12px}
+    .green{background:var(--gr);color:#fff;margin-top:8px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+    .cat{background:var(--n);color:#fff;border-radius:10px;padding:12px 6px;text-align:center;font-size:12px;font-weight:700;cursor:pointer}
+    .wide{grid-column:span 2}
+    .prods{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .card{background:var(--w);border:1px solid var(--b);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px}
+    .card img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#efe9dd}
+    .bar{position:fixed;left:0;right:0;bottom:0;background:var(--gr);color:#fff;padding:13px;text-align:center;font-weight:800;cursor:pointer}
+    .soc{display:flex;justify-content:center;gap:8px;margin:8px 0}
+    .soc a{width:34px;height:34px;border-radius:50%;border:1px solid var(--g);color:var(--g);display:grid;place-items:center;text-decoration:none;font-size:11px;font-weight:700}
+    .modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:50}
+    .modal.open{display:flex}
+    .sheet{background:#fff;width:100%;max-width:460px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+    input,select,textarea{width:100%;padding:8px;margin:5px 0;border:1px solid var(--b);border-radius:8px}
+    .row{display:flex;gap:6px;margin-bottom:8px}
+    .row button{flex:1;padding:8px;border:1px solid var(--b);border-radius:8px;background:#faf7f2;cursor:pointer}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;justify-content:space-between;align-items:center;max-width:460px;margin:auto">
+      <button onclick="openCart()" style="background:none;border:1px solid var(--g);color:var(--g);border-radius:8px;padding:5px 9px">السلة (<span id="cCnt">0</span>)</button>
+      <div id="brand" class="logo">صَرْح<small>SARH</small></div>
+      <button onclick="openAdmin()" style="background:none;border:1px solid var(--g);color:var(--g);border-radius:8px;padding:5px 9px">إدارة</button>
+    </div>
+    <input id="q" placeholder="ابحث عن منتج ..." oninput="drawProds()" style="max-width:460px;margin-top:8px;background:#0e2442;color:#fff;border-color:#d4af3766" />
+  </header>
+
+  <main class="wrap">
+    <div class="box"><img id="banner" src="" alt="غلاف" /></div>
+    <button class="btn gold" onclick="prods.scrollIntoView({behavior:'smooth'})">تسوق الآن</button>
+    <div class="grid" id="cats"></div>
+    <div class="prods" id="prods"></div>
+  </main>
+
+  <footer>
+    <div class="logo">صَرْح<small>SARH</small></div>
+    <div class="soc">
+      <a id="sWa" href="#" target="_blank">WA</a>
+      <a id="sIg" href="#" target="_blank">IG</a>
+      <a id="sFb" href="#" target="_blank">FB</a>
+      <a id="sTt" href="#" target="_blank">TT</a>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1">دعم: <span id="tWa">01220327868</span> • كاش: <span id="tVf">01002896335</span> • إنستاباي: <span id="tIn">sarh.perfumes</span></div>
+  </footer>
+
+  <div class="bar" id="bar" onclick="openCart()">السلة: 0 منتج، 0 ج.م</div>
+
+  <div class="modal" id="cartM" onclick="if(event.target===this)closeM()">
+    <div class="sheet">
+      <h3>إتمام الطلب</h3>
+      <div id="cList" style="margin:8px 0;font-size:13px"></div>
+      <input id="n" placeholder="الاسم" />
+      <input id="ph" placeholder="الموبايل" />
+      <select id="z" onchange="sumCart()"><option value="l">المنصورة / طنطا</option><option value="o">باقي المحافظات</option></select>
+      <textarea id="ad" placeholder="العنوان بالتفصيل"></textarea>
+      <select id="pay"><option>الدفع عند الاستلام</option><option>فودافون كاش (01002896335)</option><option>إنستاباي (sarh.perfumes)</option></select>
+      <div id="sum" style="font-weight:800;margin:6px 0"></div>
+      <button class="btn green" onclick="sendWA()">إتمام الطلب عبر واتساب</button>
+    </div>
+  </div>
+
+  <div class="modal" id="admM" onclick="if(event.target===this)closeM()">
+    <div class="sheet">
+      <div id="gate">
+        <h3>دخول الإدارة</h3>
+        <input id="pin" type="password" placeholder="الرقم السري" />
+        <button class="btn gold" onclick="login()">دخول</button>
+      </div>
+      <div id="panel" style="display:none">
+        <div class="row">
+          <button onclick="tabP.style.display='block';tabS.style.display='none'">المنتجات</button>
+          <button onclick="tabP.style.display='none';tabS.style.display='block'">الإعدادات والصور</button>
+        </div>
+        <div id="tabP">
+          <input id="pn" placeholder="اسم المنتج" />
+          <select id="pc"><option>عطور رجالي</option><option>عطور حريمي</option><option>بخور وعود</option><option>مباخر</option><option>سبح</option><option>إكسسوارات رجالي</option><option>إكسسوارات حريمي</option></select>
+          <input id="pp" type="number" placeholder="السعر" />
+          <input type="file" accept="image/*" onchange="toData(this,v=>pImg=v)" />
+          <button class="btn gold" onclick="addP()">إضافة منتج</button>
+          <div id="admList" style="font-size:12px"></div>
+        </div>
+        <div id="tabS" style="display:none">
+          <label style="font-size:12px">اللوجو</label><input type="file" accept="image/*" onchange="toData(this,v=>{st.logo=v;save()})" />
+          <label style="font-size:12px">الغلاف</label><input type="file" accept="image/*" onchange="toData(this,v=>{st.banner=v;save()})" />
+          <input id="iWa" placeholder="واتساب" /><input id="iVf" placeholder="فودافون كاش" /><input id="iIn" placeholder="إنستاباي" />
+          <input id="iSl" type="number" placeholder="شحن المنصورة/طنطا" /><input id="iSo" type="number" placeholder="شحن باقي المحافظات" />
+          <input id="iIg" placeholder="لينك إنستغرام" /><input id="iFb" placeholder="لينك فيسبوك" /><input id="iTt" placeholder="لينك تيك توك" />
+          <button class="btn green" onclick="saveSt()">حفظ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATS=['عطور رجالي','عطور حريمي','بخور وعود','مباخر','سبح','إكسسوارات رجالي','إكسسوارات حريمي'];
+    let st=Object.assign({wa:'01220327868',vf:'01002896335',in:'sarh.perfumes',sl:65,so:120,ig:'',fb:'',tt:'',logo:'',banner:''},JSON.parse(localStorage.getItem('sarh_st')||'{}'));
+    let ps=JSON.parse(localStorage.getItem('sarh_ps')||'[]'), cart=JSON.parse(localStorage.getItem('sarh_c')||'[]'), cat='', pImg='';
+    const save=()=>{localStorage.setItem('sarh_st',JSON.stringify(st));localStorage.setItem('sarh_ps',JSON.stringify(ps));localStorage.setItem('sarh_c',JSON.stringify(cart));paint()};
+    const toData=(inp,cb)=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f)};
+    function paint(){
+      tWa.textContent=st.wa;tVf.textContent=st.vf;tIn.textContent=st.in;
+      sWa.href='https://wa.me/2'+st.wa.replace(/^0/,'');sIg.href=st.ig||'#';sFb.href=st.fb||'#';sTt.href=st.tt||'#';
+      if(st.banner)banner.src=st.banner;
+      if(st.logo)brand.innerHTML=`<img src="${st.logo}" style="height:34px;border-radius:6px">`;
+      cats.innerHTML=CATS.map((c,i)=>`<div class="cat ${i>=5?'wide':''}" onclick="cat=cat==='${c}'?'':'${c}';drawProds()">${c}</div>`).join('');
+      drawProds();drawBar();
+    }
+    function drawProds(){
+      const s=q.value.trim().toLowerCase(), list=ps.filter(x=>(!cat||x.c===cat)&&(!s||x.n.toLowerCase().includes(s)));
+      prods.innerHTML=list.length?list.map(x=>`<div class="card"><img src="${x.i||''}"><b>${x.n}</b><span>${x.p} ج.م</span><button class="btn gold" style="margin:0;padding:7px" onclick="addC('${x.id}')">أضف للسلة</button></div>`).join(''):'<div style="grid-column:1/-1;text-align:center;padding:14px;color:#666">لا توجد منتجات بعد</div>';
+      admList.innerHTML=ps.map(x=>`<div>${x.n} - ${x.p} ج.م <button onclick="ps=ps.filter(y=>y.id!=='${x.id}');save()">حذف</button></div>`).join('');
+    }
+    function addC(id){const p=ps.find(x=>x.id===id),f=cart.find(x=>x.id===id);if(!p)return;f?f.q++:cart.push({id:p.id,n:p.n,p:p.p,q:1});save()}
+    function drawBar(){const qn=cart.reduce((a,b)=>a+b.q,0),sm=cart.reduce((a,b)=>a+b.q*b.p,0);cCnt.textContent=qn;bar.textContent=`السلة: ${qn} منتج، ${sm} ج.م`}
+    function openCart(){cList.innerHTML=cart.map(x=>`${x.n} × ${x.q}`).join(' - ')||'السلة فارغة';sumCart();cartM.classList.add('open')}
+    function sumCart(){const sm=cart.reduce((a,b)=>a+b.q*b.p,0),sh=z.value==='l'?+st.sl:+st.so;sum.textContent=`الإجمالي مع الشحن: ${sm+sh} ج.م`}
+    function sendWA(){
+      if(!cart.length)return;
+      const sm=cart.reduce((a,b)=>a+b.q*b.p,0),sh=z.value==='l'?+st.sl:+st.so;
+      const txt=['طلب صرح',...cart.map(x=>`${x.n} (${x.q})`),`الشحن: ${sh}`,`الإجمالي: ${sm+sh}`,`الدفع: ${pay.value}`,`الاسم: ${n.value}`,`الموبايل: ${ph.value}`,`العنوان: ${ad.value}`].join('\n');
+      window.open(`https://wa.me/2${st.wa.replace(/^0/,'')}?text=${encodeURIComponent(txt)}`,'_blank');
+    }
+    function openAdmin(){gate.style.display='block';panel.style.display='none';pin.value='';admM.classList.add('open')}
+    function login(){if(pin.value!=='2026')return;gate.style.display='none';panel.style.display='block';iWa.value=st.wa;iVf.value=st.vf;iIn.value=st.in;iSl.value=st.sl;iSo.value=st.so;iIg.value=st.ig;iFb.value=st.fb;iTt.value=st.tt}
+    function addP(){if(!pn.value||!pp.value)return;ps.push({id:Date.now()+'',n:pn.value,c:pc.value,p:+pp.value,i:pImg});pn.value=pp.value=pImg='';save()}
+    function saveSt(){st.wa=iWa.value||st.wa;st.vf=iVf.value||st.vf;st.in=iIn.value||st.in;st.sl=+iSl.value||65;st.so=+iSo.value||120;st.ig=iIg.value;st.fb=iFb.value;st.tt=iTt.value;save();alert('تم الحفظ')}
+    function closeM(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'))}
+    paint();
+  </script>
+</body>
+</html>
