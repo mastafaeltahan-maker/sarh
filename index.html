@@ -330,7 +330,7 @@
 
   <div class="cover-wrap">
     <div class="cover-banner" id="coverBannerWrap">
-      <div class="cover-placeholder">صورة الغلاف (ارفعها من لوحة الإدارة)</div>
+      <div class="cover-placeholder">صورة الغلاف</div>
     </div>
   </div>
 
@@ -530,6 +530,9 @@
         </div>
 
         <div class="tab-content active" id="tabBrand">
+          <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
+            لثبات اللوجو والغلاف عند كل العملاء، ارفع ملفَي <strong>logo.png</strong> و<strong>cover.jpg</strong> داخل مستودع GitHub. الاختيار من هنا معاينة مؤقتة على متصفحك.
+          </p>
           <div class="form-group">
             <label>رفع صورة اللوجو الشخصي (الدائري)</label>
             <input type="file" id="logoInput" accept="image/*" class="form-control" />
@@ -627,8 +630,8 @@
     ];
 
     const DEFAULT_STATE = {
-      logo: '',
-      cover: '',
+      logo: './logo.png',
+      cover: './cover.jpg',
       waPhone: '01220327868',
       ig: 'https://instagram.com/sarh.perfumes',
       fb: 'https://facebook.com',
@@ -652,8 +655,8 @@
       ]
     };
 
-    const STORE_KEY = 'sarh_store_v2';
-    const CART_KEY = 'sarh_cart_v2';
+    const STORE_KEY = 'sarh_store_v3';
+    const CART_KEY = 'sarh_cart_v3';
 
     let state = loadState();
     let cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
@@ -669,6 +672,8 @@
         return {
           ...structuredClone(DEFAULT_STATE),
           ...parsed,
+          logo: parsed.logo || DEFAULT_STATE.logo,
+          cover: parsed.cover || DEFAULT_STATE.cover,
           shipping: { ...DEFAULT_STATE.shipping, ...(parsed.shipping || {}) },
           products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_STATE.products
         };
@@ -711,17 +716,29 @@
 
     function renderBrandAndSocial() {
       const logoWrap = document.getElementById('headerLogoWrap');
+      const logoFallback = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B8934B" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`;
       if (state.logo) {
-        logoWrap.innerHTML = `<img src="${state.logo}" alt="SARH Logo" />`;
+        const img = document.createElement('img');
+        img.src = state.logo;
+        img.alt = 'SARH Logo';
+        img.onerror = () => { logoWrap.innerHTML = logoFallback; };
+        logoWrap.innerHTML = '';
+        logoWrap.appendChild(img);
       } else {
-        logoWrap.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B8934B" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`;
+        logoWrap.innerHTML = logoFallback;
       }
 
       const coverWrap = document.getElementById('coverBannerWrap');
+      const coverFallback = `<div class="cover-placeholder">صورة الغلاف</div>`;
       if (state.cover) {
-        coverWrap.innerHTML = `<img src="${state.cover}" alt="SARH Cover" />`;
+        const img = document.createElement('img');
+        img.src = state.cover;
+        img.alt = 'SARH Cover';
+        img.onerror = () => { coverWrap.innerHTML = coverFallback; };
+        coverWrap.innerHTML = '';
+        coverWrap.appendChild(img);
       } else {
-        coverWrap.innerHTML = `<div class="cover-placeholder">صورة الغلاف (ارفعها من لوحة الإدارة)</div>`;
+        coverWrap.innerHTML = coverFallback;
       }
 
       const waUrl = buildWaUrl(state.waPhone);
@@ -934,24 +951,24 @@
         pendingLogo = '';
         pendingCover = '';
         renderBrandAndSocial();
-        document.getElementById('brandStatus').textContent = 'تم حفظ اللوجو والغلاف بنجاح.';
+        document.getElementById('brandStatus').textContent = 'تم حفظ اللوجو والغلاف على متصفحك.';
       } catch {
         document.getElementById('brandStatus').textContent = 'تعذر الحفظ في المتصفح؛ جرّب صورة أصغر.';
       }
     };
     document.getElementById('clearLogoBtn').onclick = () => {
-      state.logo = '';
+      state.logo = DEFAULT_STATE.logo;
       pendingLogo = '';
       saveState();
       renderBrandAndSocial();
-      document.getElementById('brandStatus').textContent = 'تم مسح اللوجو.';
+      document.getElementById('brandStatus').textContent = 'تمت إعادة اللوجو إلى ./logo.png.';
     };
     document.getElementById('clearCoverBtn').onclick = () => {
-      state.cover = '';
+      state.cover = DEFAULT_STATE.cover;
       pendingCover = '';
       saveState();
       renderBrandAndSocial();
-      document.getElementById('brandStatus').textContent = 'تم مسح الغلاف.';
+      document.getElementById('brandStatus').textContent = 'تمت إعادة الغلاف إلى ./cover.jpg.';
     };
 
     function renderAdminProducts() {
