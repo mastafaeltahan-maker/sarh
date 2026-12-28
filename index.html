@@ -522,6 +522,9 @@
         <button class="close-btn" id="closeAdminBtn">&times;</button>
       </div>
       <div class="panel-body">
+        <div style="margin-bottom:12px"><button type="button" id="publishBtn" style="width:100%;padding:12px;border:0;border-radius:8px;background:#0c5a2a;color:#fff;font:700 1rem inherit;font-family:inherit">نشر للناس</button>
+<p id="publishMsg" role="status" style="margin:6px 0"></p>
+<button type="button" id="keyBtn" style="border:0;background:none;text-decoration:underline;font-family:inherit;color:inherit">تغيير مفتاح النشر</button></div>
         <div class="admin-tabs">
           <button class="admin-tab active" data-tab="tabBrand">الهوية والغلاف</button>
           <button class="admin-tab" data-tab="tabProducts">المنتجات</button>
@@ -531,7 +534,7 @@
 
         <div class="tab-content active" id="tabBrand">
           <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
-            لثبات اللوجو والغلاف عند كل العملاء، ارفع ملفَي <strong>logo.png</strong> و<strong>cover.jpg</strong> داخل مستودع GitHub. الاختيار من هنا معاينة مؤقتة على متصفحك.
+            بعد ما تخلص تعديلاتك دوس «نشر للناس» عشان تظهر للعملاء.</strong> و<strong>cover.jpg</strong> داخل مستودع GitHub. الاختيار من هنا معاينة مؤقتة على متصفحك.
           </p>
           <div class="form-group">
             <label>رفع صورة اللوجو الشخصي (الدائري)</label>
@@ -1081,6 +1084,67 @@
     renderShippingSelect();
     renderProducts();
     updateCartUI();
+  
+    // ===== النشر للناس =====
+    const REPO_API = 'https://api.github.com/repos/mastafaeltahan-maker/sarh/contents/';
+    const TOKEN_KEY = 'sarh_gh_token';
+    function redraw() { renderBrandAndSocial(); renderCategories(); renderShippingSelect(); renderProducts(); updateCartUI(); }
+
+    // العميل يشوف آخر نسخة منشورة، وصاحب المتجر يشوف مسودته لو لسه ما نشرهاش
+    if (!localStorage.getItem(STORE_KEY)) {
+      fetch('data.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (d && !localStorage.getItem(STORE_KEY)) { state = { ...state, ...d }; redraw(); } })
+        .catch(() => {});
+    }
+
+    async function gh(path, token, body) {
+      const r = await fetch(REPO_API + path, {
+        method: body ? 'PUT' : 'GET', cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (r.status === 404 && !body) return null;
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }
+    const toB64 = s => { let b = ''; new TextEncoder().encode(s).forEach(c => b += String.fromCharCode(c)); return btoa(b); };
+
+    async function uploadImages(node, token) {
+      for (const k in node) {
+        const v = node[k];
+        if (v && typeof v === 'object') await uploadImages(v, token);
+        else if (typeof v === 'string' && v.startsWith('data:image/')) {
+          const ext = v.slice(11, v.indexOf(';')).replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+          const file = 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+          await gh(file, token, { message: 'add image', content: v.split(',')[1] });
+          node[k] = file;
+        }
+      }
+    }
+
+    document.getElementById('publishBtn').onclick = async e => {
+      const msg = document.getElementById('publishMsg');
+      let token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        token = (prompt('الصق مفتاح النشر من GitHub (مرة واحدة بس):') || '').trim();
+        if (!token) return;
+        localStorage.setItem(TOKEN_KEY, token);
+      }
+      e.target.disabled = true; msg.textContent = 'جاري النشر، استنى...';
+      try {
+        const data = structuredClone(state);
+        await uploadImages(data, token);
+        const old = await gh('data.json', token);
+        await gh('data.json', token, { message: 'publish store', content: toB64(JSON.stringify(data)), sha: old ? old.sha : undefined });
+        localStorage.removeItem(STORE_KEY);
+        msg.textContent = 'تم النشر. هيظهر للناس خلال دقيقة أو دقيقتين.';
+      } catch (err) {
+        msg.textContent = 'النشر فشل (' + err.message + '). اتأكد من المفتاح والنت وجرب تاني.';
+      }
+      e.target.disabled = false;
+    };
+    document.getElementById('keyBtn').onclick = () => { localStorage.removeItem(TOKEN_KEY); document.getElementById('publishMsg').textContent = 'اتمسح المفتاح. دوس «نشر للناس» والصق الجديد.'; };
   </script>
 </body>
 </html>
