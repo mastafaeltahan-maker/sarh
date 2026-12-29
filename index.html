@@ -1145,6 +1145,142 @@
       e.target.disabled = false;
     };
     document.getElementById('keyBtn').onclick = () => { localStorage.removeItem(TOKEN_KEY); document.getElementById('publishMsg').textContent = 'اتمسح المفتاح. دوس «نشر للناس» والصق الجديد.'; };
+  
+    // ===== إضافات: بحث، ترتيب، تفاصيل وتقييمات، أقسام بصور، منيو، لغة، إعلانات =====
+    const $id = i => document.getElementById(i);
+    const mk = (html, ref, pos = 'beforebegin') => ref.insertAdjacentHTML(pos, html);
+    document.head.insertAdjacentHTML('beforeend', `<style>
+#catsBar{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+#catsBar button{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;color:#0b1f3a;border:2px solid #e8dcc4;border-radius:12px;padding:6px;font:700 .85rem inherit;cursor:pointer}
+#catsBar button.active{border-color:#b8934b}
+#catsBar img,#catsBar i{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#efe5d3}
+.product-card{cursor:pointer}
+.x-box{max-width:1200px;margin:12px auto;padding:0 16px}
+.x-box select{padding:8px;border-radius:8px;font-family:inherit}
+#xAds img,#xAds video{width:100%;height:auto;border-radius:14px;margin-bottom:10px;display:block}
+.x-pop{position:fixed;inset:0;background:#000a;z-index:9999;display:none;overflow:auto;padding:24px 12px}
+.x-pop>div{background:#fff;color:#0b1f3a;border-radius:14px;max-width:520px;margin:auto;padding:16px}
+.x-pop img{width:100%;border-radius:10px}
+.x-pop button,.x-pop a{display:block;width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid #e8dcc4;background:#f7f0e2;color:#0b1f3a;font:700 1rem inherit;text-align:center;text-decoration:none;cursor:pointer}
+#xMenuBtn{font-size:1.6rem;background:none;border:0;color:inherit;cursor:pointer;padding:4px 10px}
+</style>`);
+    mk('<div class="x-pop" id="xPop"><div><button type="button" id="xClose">✕</button><div id="xBody"></div></div></div>', document.body, 'beforeend');
+    const pop = html => { $id('xBody').innerHTML = html; $id('xPop').style.display = 'block'; };
+    const shut = () => $id('xPop').style.display = 'none';
+    $id('xClose').onclick = shut;
+
+    let lang = localStorage.getItem('sarh_lang') || 'ar';
+    const tr = (ar, en) => lang === 'en' ? en : ar;
+
+    const cats = () => state.categories || (state.categories = CATEGORIES.map(n => ({ name: n, en: '', img: '' })));
+    const catName = n => { const c = cats().find(x => x.name === n); return lang === 'en' && c && c.en ? c.en : n; };
+    function pickCat(n) { activeCat = n; renderCategories(); renderProducts(); $id('productsGrid').scrollIntoView({ behavior: 'smooth' }); }
+
+    renderCategories = function () {
+      CATEGORIES.splice(0, CATEGORIES.length, ...cats().map(c => c.name));
+      const bar = $id('catsBar');
+      bar.innerHTML = [{ name: 'الكل' }, ...cats()].map((c, i) =>
+        `<button type="button" data-i="${i}" class="${c.name === activeCat ? 'active' : ''}">${c.img ? `<img src="${c.img}" alt="">` : '<i></i>'}<span>${i ? catName(c.name) : tr('الكل', 'All')}</span></button>`).join('');
+      bar.querySelectorAll('button').forEach(b => b.onclick = () => pickCat(b.dataset.i === '0' ? 'الكل' : cats()[b.dataset.i - 1].name));
+      $id('pCat').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      if ($id('xCats')) $id('xCats').innerHTML = cats().map((c, i) => `<div class="admin-item"><strong>${c.name}</strong><span>
+        <input type="file" accept="image/*" data-img="${i}"> <button type="button" class="btn btn-danger" data-del="${i}">حذف</button></span></div>`).join('');
+    };
+
+    const norm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    const reviews = p => (p.reviews || '').split('\n').filter(l => l.trim());
+    const rating = p => { const n = reviews(p).map(l => +((l.match(/[-|]\s*([1-5])\s*[-|]/) || [])[1])).filter(Boolean); return n.length ? '★ ' + (n.reduce((a, b) => a + b) / n.length).toFixed(1) + ` (${n.length})` : ''; };
+
+    renderProducts = function () {
+      const q = norm($id('searchInput').value.trim()), sort = $id('xSort').value;
+      const list = state.products.filter(p => (activeCat === 'الكل' || p.cat === activeCat) && norm(p.name + ' ' + p.desc + ' ' + p.cat).includes(q));
+      if (sort) list.sort((a, b) => (a.price - b.price) * sort);
+      $id('productsGrid').innerHTML = list.map(p => `<div class="product-card" data-id="${p.id}">
+        <div class="product-img">${p.img ? `<img src="${p.img}" alt="">` : ''}</div>
+        <div class="product-body"><span class="product-cat">${catName(p.cat)}</span><h3 class="product-title">${p.name}</h3>
+        <p class="product-desc">${p.desc || ''}</p><div style="color:#b8934b">${rating(p)}</div>
+        <div class="product-foot"><span class="price">${p.price} ج.م</span><button class="btn btn-gold" onclick="event.stopPropagation();addToCart('${p.id}')">${tr('أضف للسلة', 'Add to cart')}</button></div></div></div>`).join('')
+        || `<p style="grid-column:1/-1;text-align:center">${tr('لا توجد منتجات مطابقة', 'No matching products')}</p>`;
+    };
+    $id('productsGrid').addEventListener('click', e => {
+      const card = e.target.closest('.product-card'); if (!card) return;
+      const p = state.products.find(x => x.id === card.dataset.id);
+      pop(`${p.img ? `<img src="${p.img}" alt="">` : ''}<h2>${p.name}</h2><b>${p.price} ج.م</b><p>${p.desc || ''}</p>
+        <p style="white-space:pre-line">${p.details || ''}</p><h3>${tr('التقييمات', 'Reviews')} ${rating(p)}</h3>
+        <p style="white-space:pre-line">${reviews(p).join('\n') || tr('لا توجد تقييمات بعد', 'No reviews yet')}</p>
+        <button type="button" onclick="addToCart('${p.id}')">${tr('أضف للسلة', 'Add to cart')}</button>
+        <a target="_blank" href="${buildWaUrl(state.waPhone, 'تقييمي لمنتج ' + p.name + ' (من 5): ')}">${tr('أرسل تقييمك على واتساب', 'Send your review on WhatsApp')}</a>`);
+    });
+    $id('searchInput').addEventListener('input', () => { renderProducts(); if ($id('searchInput').value) $id('productsGrid').scrollIntoView({ block: 'nearest' }); });
+
+    mk('<div class="x-box" id="xAds"></div>', $id('coverBannerWrap'), 'afterend');
+    mk('<div class="x-box"><select id="xSort"></select></div>', $id('productsGrid'));
+    $id('xSort').onchange = () => renderProducts();
+    mk('<button type="button" id="xMenuBtn" aria-label="القائمة">☰</button>', document.querySelector('header').firstElementChild || document.querySelector('header'), 'afterbegin');
+    $id('xMenuBtn').onclick = () => {
+      pop(`<h3>${tr('الأقسام', 'Categories')}</h3>${cats().map((c, i) => `<button type="button" data-c="${i}">${catName(c.name)}</button>`).join('')}
+        <h3>${tr('الشكاوى والمقترحات والدعم', 'Support & feedback')}</h3>
+        <a target="_blank" href="${buildWaUrl(state.waPhone, 'شكوى / اقتراح: ')}">${tr('واتساب', 'WhatsApp')}</a>
+        <a href="tel:${state.waPhone}">📞 ${tr('اتصال', 'Call')}</a>
+        <button type="button" id="xLang">${tr('English', 'العربية')}</button>`);
+      $id('xBody').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { shut(); pickCat(cats()[b.dataset.c].name); });
+      $id('xLang').onclick = () => { localStorage.setItem('sarh_lang', lang === 'ar' ? 'en' : 'ar'); location.reload(); };
+    };
+
+    const EN = { 'الإدارة': 'Admin', 'السلة': 'Cart', 'الشحن السريع': 'Fast shipping', 'توصيل سريع لجميع المحافظات': 'Delivery to all governorates', 'خدمة العملاء والدعم': 'Customer support', 'طرق الدفع المتاحة:': 'Payment methods:', 'الدفع عند الاستلام': 'Cash on delivery', 'فودافون كاش': 'Vodafone Cash', 'إنستا باي': 'InstaPay', 'التواصل والدعم': 'Contact & support', 'تابعنا على': 'Follow us', 'سلة المشتريات (مفتوحة بدون حد)': 'Your cart', 'بيانات الطلب': 'Order details', 'الاسم بالكامل *': 'Full name *', 'رقم الموبايل *': 'Mobile number *', 'المحافظة / المنطقة *': 'Governorate *', 'العنوان بالتفصيل *': 'Detailed address *', 'طريقة الدفع *': 'Payment method *', 'ملاحظات إضافية': 'Notes', 'المجموع الفرعي:': 'Subtotal:', 'الشحن:': 'Shipping:', 'الإجمالي النهائي:': 'Total:', 'إتمام الطلب عبر واتساب': 'Order on WhatsApp', 'ابحث عن منتج...': 'Search...' };
+    if (lang === 'en') {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue.trim(); if (EN[t] && n.parentNode.tagName !== 'OPTION') n.nodeValue = EN[t]; }
+      $id('searchInput').placeholder = 'Search...';
+      document.documentElement.dir = 'ltr';
+    }
+    $id('xSort').innerHTML = `<option value="">${tr('الترتيب الافتراضي', 'Default order')}</option><option value="1">${tr('السعر: من الأقل للأعلى', 'Price: low to high')}</option><option value="-1">${tr('السعر: من الأعلى للأقل', 'Price: high to low')}</option>`;
+
+    function renderAds() {
+      const ads = state.ads || [];
+      $id('xAds').innerHTML = ads.map(a => a.video ? `<video src="${a.src}" controls muted autoplay loop playsinline></video>` : `<img src="${a.src}" alt="إعلان">`).join('');
+      $id('xAdList').innerHTML = ads.map((a, i) => `<div class="admin-item"><span>${a.name}</span><button type="button" class="btn btn-danger" data-ad="${i}">حذف</button></div>`).join('');
+    }
+    // إدارة: إعلانات، أقسام، تفاصيل المنتج
+    mk('<div><h4>الإعلانات (صورة / GIF / فيديو حتى 20 ميجا)</h4><input type="file" id="xAdFile" accept="image/*,video/mp4,video/webm"><p id="xAdMsg"></p><div id="xAdList"></div></div>', $id('coverInput').parentElement, 'afterend');
+    mk('<div><h4>الأقسام</h4><input id="xCatAr" class="form-control" placeholder="اسم القسم الجديد"><input id="xCatEn" class="form-control" placeholder="الاسم بالإنجليزي (اختياري)"><button type="button" class="btn btn-gold" id="xCatAdd">إضافة قسم</button><div id="xCats"></div><hr></div>', $id('adminProductsList'));
+    mk('<textarea id="xDetails" class="form-control" rows="3" placeholder="تفاصيل المنتج (الحجم، المكونات...)"></textarea><textarea id="xReviews" class="form-control" rows="3" placeholder="التقييمات، كل واحد في سطر: أحمد - 5 - ريحته ممتازة"></textarea>', $id('saveProdBtn'));
+    const keep = () => { saveState(); renderCategories(); renderProducts(); };
+    $id('xCatAdd').onclick = () => {
+      const name = $id('xCatAr').value.trim();
+      if (!name || cats().some(c => c.name === name)) return;
+      cats().push({ name, en: $id('xCatEn').value.trim(), img: '' }); $id('xCatAr').value = $id('xCatEn').value = ''; keep();
+    };
+    $id('xCats').addEventListener('click', e => { const i = e.target.dataset.del; if (i !== undefined && confirm('حذف القسم؟ المنتجات هتفضل تحت «الكل».')) { cats().splice(i, 1); activeCat = 'الكل'; keep(); } });
+    $id('xCats').addEventListener('change', async e => { const i = e.target.dataset.img; if (i !== undefined) { cats()[i].img = await compressImage(e.target.files[0], 400, 0.8); keep(); } });
+    $id('xAdFile').onchange = async e => {
+      const f = e.target.files[0], msg = $id('xAdMsg'), token = localStorage.getItem(TOKEN_KEY);
+      if (!f) return;
+      if (!token) { msg.textContent = 'دوس «نشر للناس» مرة الأول عشان تحط المفتاح.'; return; }
+      if (f.size > 20e6) { msg.textContent = 'الملف أكبر من 20 ميجا.'; return; }
+      msg.textContent = 'جاري رفع الإعلان...';
+      try {
+        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
+        const src = 'ad-' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
+        await gh(src, token, { message: 'add ad', content: data });
+        (state.ads || (state.ads = [])).push({ src, name: f.name, video: f.type.startsWith('video') });
+        saveState(); renderAds(); msg.textContent = 'اترفع. دوس «نشر للناس»، وهيظهر خلال دقيقتين.';
+      } catch (err) { msg.textContent = 'الرفع فشل (' + err.message + ')'; }
+      e.target.value = '';
+    };
+    $id('xAdList').addEventListener('click', e => { const i = e.target.dataset.ad; if (i !== undefined) { state.ads.splice(i, 1); saveState(); renderAds(); } });
+    const oldEdit = window.editProduct, oldSave = $id('saveProdBtn').onclick;
+    window.editProduct = id => { oldEdit(id); const p = state.products.find(x => x.id === id); $id('xDetails').value = p.details || ''; $id('xReviews').value = p.reviews || ''; };
+    $id('saveProdBtn').onclick = async () => {
+      const id = $id('editProdId').value, details = $id('xDetails').value, rv = $id('xReviews').value, n = state.products.length;
+      if (!$id('pName').value.trim() || !Number($id('pPrice').value)) return oldSave();
+      await oldSave();
+      const p = id ? state.products.find(x => x.id === id) : state.products.length > n && state.products[0];
+      if (p) { p.details = details; p.reviews = rv; saveState(); renderProducts(); $id('xDetails').value = $id('xReviews').value = ''; }
+    };
+    const oldRedraw = redraw;
+    redraw = () => { oldRedraw(); renderAds(); };
+    redraw();
   </script>
 </body>
 </html>
